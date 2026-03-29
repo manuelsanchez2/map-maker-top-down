@@ -11,6 +11,7 @@
     exportPayload,
     historyStore,
     mapStore,
+    moveSelectionBy,
     redo,
     selectionStore,
     selectedEntityStore,
@@ -40,6 +41,16 @@
   }
 
   function handleKeydown(event: KeyboardEvent): void {
+    const target = event.target;
+    const isEditable =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLElement && target.isContentEditable);
+
+    if (isEditable) {
+      return;
+    }
+
     if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
       event.preventDefault();
       undo();
@@ -57,6 +68,32 @@
 
     if (event.key === 'Escape') {
       setActiveTool('select');
+      return;
+    }
+
+    const step = event.shiftKey ? 24 : 8;
+
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      moveSelectionBy(0, -step);
+      return;
+    }
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      moveSelectionBy(0, step);
+      return;
+    }
+
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      moveSelectionBy(-step, 0);
+      return;
+    }
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      moveSelectionBy(step, 0);
     }
   }
 

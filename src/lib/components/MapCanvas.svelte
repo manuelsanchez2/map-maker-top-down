@@ -9,6 +9,7 @@
     addPath,
     clearSelection,
     deleteEntity,
+    moveSelectionBy,
     moveMarker,
     selectionStore,
     setSelection,
@@ -33,8 +34,6 @@
     getPolygonPath,
     getSmoothPath,
     rgba,
-    WORLD_HEIGHT,
-    WORLD_WIDTH
   } from '$lib/utils';
 
   let {
@@ -55,7 +54,7 @@
   let previewPoint = $state<Point | null>(null);
   let hoveredMarker = $state<MarkerModel | null>(null);
   let panState = $state<{ x: number; y: number; startViewportX: number; startViewportY: number } | null>(null);
-  let markerDragState = $state<{ markerId: string } | null>(null);
+  let selectionDragState = $state<{ kind: 'marker' | 'path' | 'area'; id: string; lastPoint: Point } | null>(null);
 
   $effect(() => {
     onSvgReady?.(svgElement);
@@ -186,8 +185,12 @@
       setViewport(nextX, nextY, level.viewport.zoom);
     }
 
-    if (markerDragState) {
-      moveMarker(markerDragState.markerId, [worldPoint.x, worldPoint.y]);
+    if (selectionDragState) {
+      moveSelectionBy(worldPoint.x - selectionDragState.lastPoint.x, worldPoint.y - selectionDragState.lastPoint.y);
+      selectionDragState = {
+        ...selectionDragState,
+        lastPoint: worldPoint
+      };
     }
   }
 
@@ -197,7 +200,7 @@
     }
 
     panState = null;
-    markerDragState = null;
+    selectionDragState = null;
   }
 
   function completeDraft(): void {
@@ -234,8 +237,13 @@
 
     setSelection({ kind: 'marker', id: marker.id });
 
-    if (toolState.activeTool === 'move' || toolState.activeTool === 'select') {
-      markerDragState = { markerId: marker.id };
+    if (toolState.activeTool === 'select' || toolState.activeTool === 'move') {
+      const worldPoint = toWorldPoint(event);
+      selectionDragState = {
+        kind: 'marker',
+        id: marker.id,
+        lastPoint: worldPoint
+      };
       svgElement?.setPointerCapture(event.pointerId);
     }
   }
@@ -260,6 +268,23 @@
     }
 
     setSelection({ kind: 'area', id: area.id });
+  }
+
+  function beginEntityDrag(
+    event: PointerEvent,
+    kind: 'path' | 'area',
+    id: string
+  ): void {
+    if (toolState.activeTool !== 'select' && toolState.activeTool !== 'move') {
+      return;
+    }
+
+    svgElement?.setPointerCapture(event.pointerId);
+    selectionDragState = {
+      kind,
+      id,
+      lastPoint: toWorldPoint(event)
+    };
   }
 
   function handleMarkerEnter(_event: MouseEvent, marker: MarkerModel): void {
@@ -335,7 +360,7 @@
   }
 
   const currentViewBox = $derived(
-    `${level.viewport.x} ${level.viewport.y} ${WORLD_WIDTH / level.viewport.zoom} ${WORLD_HEIGHT / level.viewport.zoom}`
+    `${level.viewport.x} ${level.viewport.y} ${level.size.width / level.viewport.zoom} ${level.size.height / level.viewport.zoom}`
   );
 
   function hasDraft(): boolean {
@@ -384,8 +409,8 @@
     onpointerup={handlePointerUp}
     onpointerleave={() => {
       panState = null;
-      markerDragState = null;
       hoveredMarker = null;
+      selectionDragState = null;
     }}
     onwheel={handleWheel}
     role="img"
@@ -400,8 +425,8 @@
       </filter>
     </defs>
 
-    <rect class="background" x="0" y="0" width={WORLD_WIDTH} height={WORLD_HEIGHT} rx="42" />
-    <rect class="paper" x="32" y="32" width={WORLD_WIDTH - 64} height={WORLD_HEIGHT - 64} rx="38" />
+    <rect class="background" x="0" y="0" width={level.size.width} height={level.size.height} rx="42" />
+    <rect class="paper" x="32" y="32" width={level.size.width - 64} height={level.size.height - 64} rx="38" />
 
     {#each level.areas as area}
       <path
@@ -420,16 +445,20 @@
         tabindex="0"
         aria-label={`Select area ${area.name}`}
         onclick={(event) => selectArea(event, area)}
+        onpointerdown={(event) => {
+          selectArea(event, area);
+          beginEntityDrag(event, 'area', area.id);
+        }}
         onkeydown={(event) => handleEntityKeydown(event, (nextEvent) => selectArea(nextEvent, area))}
       />
     {/each}
 
     {#if toolState.showGrid}
-      {#each Array.from({ length: 13 }) as _, row}
-        <line class="grid-line" x1="80" y1={80 + row * 60} x2={WORLD_WIDTH - 80} y2={80 + row * 60} />
+      {#each Array.from({ length: Math.max(1, Math.floor((level.size.height - 160) / 60) + 1) }) as _, row}
+        <line class="grid-line" x1="80" y1={80 + row * 60} x2={level.size.width - 80} y2={80 + row * 60} />
       {/each}
-      {#each Array.from({ length: 21 }) as _, column}
-        <line class="grid-line" x1={80 + column * 60} y1="80" x2={80 + column * 60} y2={WORLD_HEIGHT - 80} />
+      {#each Array.from({ length: Math.max(1, Math.floor((level.size.width - 160) / 60) + 1) }) as _, column}
+        <line class="grid-line" x1={80 + column * 60} y1="80" x2={80 + column * 60} y2={level.size.height - 80} />
       {/each}
     {/if}
 
@@ -449,6 +478,10 @@
         tabindex="0"
         aria-label={`Select path ${path.name}`}
         onclick={(event) => selectPath(event, path)}
+        onpointerdown={(event) => {
+          selectPath(event, path);
+          beginEntityDrag(event, 'path', path.id);
+        }}
         onkeydown={(event) => handleEntityKeydown(event, (nextEvent) => selectPath(nextEvent, path))}
       />
     {/each}

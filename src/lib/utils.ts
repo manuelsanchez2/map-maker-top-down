@@ -2,6 +2,8 @@ import type { Point } from './types';
 
 export const WORLD_WIDTH = 1400;
 export const WORLD_HEIGHT = 900;
+export const MIN_WORLD_WIDTH = 800;
+export const MIN_WORLD_HEIGHT = 600;
 export const DEFAULT_VIEWPORT = {
   x: 80,
   y: 90,

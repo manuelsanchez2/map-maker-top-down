@@ -52,9 +52,15 @@ export type Viewport = {
   zoom: number;
 };
 
+export type MapSize = {
+  width: number;
+  height: number;
+};
+
 export type Level = {
   id: string;
   name: string;
+  size: MapSize;
   paths: PathSegment[];
   areas: MapArea[];
   markers: Marker[];

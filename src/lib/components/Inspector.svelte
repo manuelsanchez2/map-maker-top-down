@@ -2,7 +2,9 @@
   import type { Level, MapArea, Marker, PathSegment, Selection } from '$lib/types';
   import {
     deleteSelection,
+    setSelection,
     updateArea,
+    updateLevelSize,
     updateLevelName,
     updateMarker,
     updatePath
@@ -30,6 +32,81 @@
         onchange={(event) => updateLevelName((event.currentTarget as HTMLInputElement).value)}
       />
     </label>
+    <div class="inline-fields">
+      <label class="field">
+        <span>Map Width</span>
+        <input
+          type="number"
+          min="800"
+          step="100"
+          value={level.size.width}
+          onchange={(event) =>
+            updateLevelSize(Number((event.currentTarget as HTMLInputElement).value), level.size.height)}
+        />
+      </label>
+      <label class="field">
+        <span>Map Height</span>
+        <input
+          type="number"
+          min="600"
+          step="100"
+          value={level.size.height}
+          onchange={(event) =>
+            updateLevelSize(level.size.width, Number((event.currentTarget as HTMLInputElement).value))}
+        />
+      </label>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow">Scene Tree</div>
+    <div class="tree-group">
+      <strong>Markers</strong>
+      {#if level.markers.length}
+        {#each level.markers as marker}
+          <button
+            class:selected={selection.kind === 'marker' && selection.id === marker.id}
+            onclick={() => setSelection({ kind: 'marker', id: marker.id })}
+          >
+            {marker.title}
+          </button>
+        {/each}
+      {:else}
+        <p class="hint">No markers on this level.</p>
+      {/if}
+    </div>
+
+    <div class="tree-group">
+      <strong>Paths</strong>
+      {#if level.paths.length}
+        {#each level.paths as path}
+          <button
+            class:selected={selection.kind === 'path' && selection.id === path.id}
+            onclick={() => setSelection({ kind: 'path', id: path.id })}
+          >
+            {path.name}
+          </button>
+        {/each}
+      {:else}
+        <p class="hint">No paths on this level.</p>
+      {/if}
+    </div>
+
+    <div class="tree-group">
+      <strong>Areas</strong>
+      {#if level.areas.length}
+        {#each level.areas as area}
+          <button
+            class:selected={selection.kind === 'area' && selection.id === area.id}
+            onclick={() => setSelection({ kind: 'area', id: area.id })}
+          >
+            {area.name}
+          </button>
+        {/each}
+      {:else}
+        <p class="hint">No areas on this level.</p>
+      {/if}
+    </div>
   </section>
 
   {#if selectedMarker}
@@ -172,6 +249,12 @@
     font-weight: 700;
   }
 
+  .inline-fields {
+    display: grid;
+    gap: 0.7rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   input,
   textarea {
     border: 1px solid rgba(109, 76, 44, 0.16);
@@ -202,6 +285,34 @@
     gap: 0.45rem;
     color: #694b2c;
     font-weight: 700;
+  }
+
+  .tree-group {
+    display: grid;
+    gap: 0.45rem;
+  }
+
+  .tree-group strong {
+    color: #694b2c;
+    font-size: 0.86rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .tree-group button {
+    border: 1px solid rgba(109, 76, 44, 0.12);
+    border-radius: 14px;
+    padding: 0.72rem 0.8rem;
+    background: rgba(255, 249, 236, 0.72);
+    color: #4c3118;
+    text-align: left;
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .tree-group button.selected {
+    background: linear-gradient(180deg, #f7e3a8 0%, #ebd18a 100%);
+    border-color: rgba(130, 89, 46, 0.3);
   }
 
   .hint {

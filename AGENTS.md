@@ -28,7 +28,7 @@ This repository contains a Svelte 5 + TypeScript map maker for stylized quest ma
 ### Components
 
 - `src/lib/components/MapCanvas.svelte`
-  Owns SVG rendering, pan and zoom behavior, path and area drafting, marker dragging, and tool-driven interactions.
+  Owns SVG rendering, pan and zoom behavior, path and area drafting, entity dragging, and tool-driven interactions.
 - `src/lib/components/Marker.svelte`
   Renders stylized SVG markers and icon variants.
 - `src/lib/components/PathEditor.svelte`
@@ -36,7 +36,7 @@ This repository contains a Svelte 5 + TypeScript map maker for stylized quest ma
 - `src/lib/components/Sidebar.svelte`
   Exposes tool selection, marker library, brush controls, grid toggle, and level creation.
 - `src/lib/components/Inspector.svelte`
-  Edits level names plus selected marker, path, and area metadata.
+  Edits level names, map size, selected marker/path/area metadata, and exposes the scene tree.
 
 ### Stores
 
@@ -65,6 +65,7 @@ Store responsibilities:
 
 Each level contains:
 
+- `size`: editable map width and height
 - `paths`: smoothed corridors or routes
 - `areas`: pale filled regions with a `shape` mode of `freeform`, `rectangle`, or `circle`
 - `markers`: metadata-bearing map points
@@ -79,10 +80,14 @@ The current export payload is a snapshot containing:
 ## Interaction Model
 
 - Tabs switch between levels.
+- Map width and height can be changed per level from the inspector.
 - `Path` tool adds smoothed corridor points.
 - `Area` tool can draw freeform regions, rectangles, or circles.
 - `Marker` tool places typed markers using the active color.
-- `Move` pans the canvas and also supports marker dragging.
+- The scene tree in the inspector can select markers, paths, and areas.
+- Dragging a selected entity on the canvas moves it.
+- Arrow keys move the selected entity, and `Shift` with arrows moves it faster.
+- `Move` pans the canvas when dragging empty space.
 - `Select` focuses an entity for editing in the inspector.
 - `Delete` removes markers, paths, or areas on click.
 - `Ctrl+Z` / `Cmd+Z` performs undo.

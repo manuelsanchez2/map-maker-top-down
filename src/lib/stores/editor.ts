@@ -13,11 +13,21 @@ import type {
   Tool,
   ToolState
 } from '$lib/types';
-import { createId, deepClone, DEFAULT_VIEWPORT, clamp } from '$lib/utils';
+import {
+  createId,
+  deepClone,
+  DEFAULT_VIEWPORT,
+  MIN_WORLD_HEIGHT,
+  MIN_WORLD_WIDTH,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+  clamp
+} from '$lib/utils';
 
 const LEVEL_ONE: Level = {
   id: 'level-upper-mines',
   name: 'Upper Mines',
+  size: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
   viewport: { ...DEFAULT_VIEWPORT, zoom: 1.05 },
   paths: [
     {
@@ -167,6 +177,7 @@ const LEVEL_ONE: Level = {
 const LEVEL_TWO: Level = {
   id: 'level-sunken-archive',
   name: 'Sunken Archive',
+  size: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
   viewport: { ...DEFAULT_VIEWPORT, x: 70, y: 110, zoom: 0.95 },
   paths: [
     {
@@ -255,6 +266,7 @@ const LEVEL_TWO: Level = {
 const LEVEL_THREE: Level = {
   id: 'level-sanctum',
   name: 'Sanctum',
+  size: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
   viewport: { ...DEFAULT_VIEWPORT, x: 120, y: 120, zoom: 1 },
   paths: [
     {
@@ -451,6 +463,7 @@ export function addLevel(): void {
     const nextLevel: Level = {
       id: createId('level'),
       name: `Level ${index}`,
+      size: { width: WORLD_WIDTH, height: WORLD_HEIGHT },
       viewport: { ...DEFAULT_VIEWPORT },
       paths: [],
       areas: [],
@@ -467,6 +480,17 @@ export function updateLevelName(name: string): void {
   commit((draft) => {
     updateActiveLevel(draft, (level) => {
       level.name = name.trim() || level.name;
+    });
+  });
+}
+
+export function updateLevelSize(width: number, height: number): void {
+  commit((draft) => {
+    updateActiveLevel(draft, (level) => {
+      level.size = {
+        width: Math.max(MIN_WORLD_WIDTH, Math.round(width)),
+        height: Math.max(MIN_WORLD_HEIGHT, Math.round(height))
+      };
     });
   });
 }
@@ -576,6 +600,13 @@ export function moveMarker(markerId: string, position: [number, number]): void {
   updateMarker(markerId, { position });
 }
 
+function translatePoints(points: Point[], dx: number, dy: number): Point[] {
+  return points.map((point) => ({
+    x: point.x + dx,
+    y: point.y + dy
+  }));
+}
+
 export function updatePath(pathId: string, patch: Partial<PathSegment>): void {
   commit((draft) => {
     updateActiveLevel(draft, (level) => {
@@ -636,6 +667,42 @@ export function centerActiveLevel(): void {
         : level
     )
   );
+}
+
+export function moveSelectionBy(dx: number, dy: number): void {
+  const selection = get(selectionStore);
+
+  if (!selection.kind || (dx === 0 && dy === 0)) {
+    return;
+  }
+
+  commit((draft) => {
+    updateActiveLevel(draft, (level) => {
+      if (selection.kind === 'marker') {
+        const marker = level.markers.find((entry) => entry.id === selection.id);
+
+        if (marker) {
+          marker.position = [marker.position[0] + dx, marker.position[1] + dy];
+        }
+      }
+
+      if (selection.kind === 'path') {
+        const path = level.paths.find((entry) => entry.id === selection.id);
+
+        if (path) {
+          path.points = translatePoints(path.points, dx, dy);
+        }
+      }
+
+      if (selection.kind === 'area') {
+        const area = level.areas.find((entry) => entry.id === selection.id);
+
+        if (area) {
+          area.points = translatePoints(area.points, dx, dy);
+        }
+      }
+    });
+  });
 }
 
 export function deleteSelection(): void {
