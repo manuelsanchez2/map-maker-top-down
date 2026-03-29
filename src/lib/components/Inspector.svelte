@@ -2,6 +2,7 @@
   import type { Level, MapArea, Marker, PathSegment, Selection } from '$lib/types';
   import {
     deleteSelection,
+    reorderEntity,
     setSelection,
     updateArea,
     updateLevelSize,
@@ -63,13 +64,33 @@
     <div class="tree-group">
       <strong>Markers</strong>
       {#if level.markers.length}
-        {#each level.markers as marker}
-          <button
-            class:selected={selection.kind === 'marker' && selection.id === marker.id}
-            onclick={() => setSelection({ kind: 'marker', id: marker.id })}
-          >
-            {marker.title}
-          </button>
+        {#each level.markers as marker, index}
+          <div class="tree-row">
+            <button
+              class:selected={selection.kind === 'marker' && selection.id === marker.id}
+              onclick={() => setSelection({ kind: 'marker', id: marker.id })}
+            >
+              {marker.title}
+            </button>
+            <div class="tree-actions">
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('marker', marker.id, 'up')}
+                disabled={index === 0}
+                aria-label={`Move ${marker.title} up`}
+              >
+                ↑
+              </button>
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('marker', marker.id, 'down')}
+                disabled={index === level.markers.length - 1}
+                aria-label={`Move ${marker.title} down`}
+              >
+                ↓
+              </button>
+            </div>
+          </div>
         {/each}
       {:else}
         <p class="hint">No markers on this level.</p>
@@ -79,13 +100,33 @@
     <div class="tree-group">
       <strong>Paths</strong>
       {#if level.paths.length}
-        {#each level.paths as path}
-          <button
-            class:selected={selection.kind === 'path' && selection.id === path.id}
-            onclick={() => setSelection({ kind: 'path', id: path.id })}
-          >
-            {path.name}
-          </button>
+        {#each level.paths as path, index}
+          <div class="tree-row">
+            <button
+              class:selected={selection.kind === 'path' && selection.id === path.id}
+              onclick={() => setSelection({ kind: 'path', id: path.id })}
+            >
+              {path.name}
+            </button>
+            <div class="tree-actions">
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('path', path.id, 'up')}
+                disabled={index === 0}
+                aria-label={`Move ${path.name} up`}
+              >
+                ↑
+              </button>
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('path', path.id, 'down')}
+                disabled={index === level.paths.length - 1}
+                aria-label={`Move ${path.name} down`}
+              >
+                ↓
+              </button>
+            </div>
+          </div>
         {/each}
       {:else}
         <p class="hint">No paths on this level.</p>
@@ -95,13 +136,33 @@
     <div class="tree-group">
       <strong>Areas</strong>
       {#if level.areas.length}
-        {#each level.areas as area}
-          <button
-            class:selected={selection.kind === 'area' && selection.id === area.id}
-            onclick={() => setSelection({ kind: 'area', id: area.id })}
-          >
-            {area.name}
-          </button>
+        {#each level.areas as area, index}
+          <div class="tree-row">
+            <button
+              class:selected={selection.kind === 'area' && selection.id === area.id}
+              onclick={() => setSelection({ kind: 'area', id: area.id })}
+            >
+              {area.name}
+            </button>
+            <div class="tree-actions">
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('area', area.id, 'up')}
+                disabled={index === 0}
+                aria-label={`Move ${area.name} up`}
+              >
+                ↑
+              </button>
+              <button
+                class="sort-button"
+                onclick={() => reorderEntity('area', area.id, 'down')}
+                disabled={index === level.areas.length - 1}
+                aria-label={`Move ${area.name} down`}
+              >
+                ↓
+              </button>
+            </div>
+          </div>
         {/each}
       {:else}
         <p class="hint">No areas on this level.</p>
@@ -249,12 +310,6 @@
     font-weight: 700;
   }
 
-  .inline-fields {
-    display: grid;
-    gap: 0.7rem;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   input,
   textarea {
     border: 1px solid rgba(109, 76, 44, 0.16);
@@ -292,6 +347,13 @@
     gap: 0.45rem;
   }
 
+  .tree-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem;
+    align-items: center;
+  }
+
   .tree-group strong {
     color: #694b2c;
     font-size: 0.86rem;
@@ -308,6 +370,21 @@
     text-align: left;
     font: inherit;
     font-weight: 700;
+  }
+
+  .tree-actions {
+    display: flex;
+    gap: 0.35rem;
+  }
+
+  .sort-button {
+    min-width: 2.15rem;
+    padding: 0.72rem 0.45rem;
+    text-align: center;
+  }
+
+  .sort-button:disabled {
+    opacity: 0.35;
   }
 
   .tree-group button.selected {

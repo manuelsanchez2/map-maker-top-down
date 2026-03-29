@@ -86,9 +86,11 @@ The current export payload is a snapshot containing:
 - `Area` tool can draw freeform regions, rectangles, or circles.
 - `Marker` tool places typed markers using the active color.
 - The scene tree in the inspector can select markers, paths, and areas.
+- Scene-tree groups support manual reordering through per-item up/down controls.
 - Scene tree selection is reflected on the canvas with a visible selected outline for paths and areas.
 - Dragging a selected entity on the canvas moves it.
 - Arrow keys move the selected entity, and `Shift` with arrows moves it faster.
+- `Cmd+Delete`, `Cmd+Backspace`, `Shift+Delete`, and `Shift+Backspace` delete the current selection.
 - `Move` pans the canvas when dragging empty space.
 - `Select` focuses an entity for editing in the inspector.
 - `Delete` removes markers, paths, or areas on click.

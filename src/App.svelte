@@ -8,6 +8,7 @@
     activeLevelIdStore,
     activeLevelStore,
     centerActiveLevel,
+    deleteSelection,
     exportPayload,
     historyStore,
     mapStore,
@@ -68,6 +69,12 @@
 
     if (event.key === 'Escape') {
       setActiveTool('select');
+      return;
+    }
+
+    if ((event.metaKey || event.shiftKey) && (event.key === 'Backspace' || event.key === 'Delete')) {
+      event.preventDefault();
+      deleteSelection();
       return;
     }
 
