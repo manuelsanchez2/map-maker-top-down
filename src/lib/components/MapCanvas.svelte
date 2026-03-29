@@ -10,7 +10,6 @@
     clearSelection,
     deleteEntity,
     moveSelectionBy,
-    moveMarker,
     selectionStore,
     setSelection,
     setViewport,
@@ -22,6 +21,7 @@
     Level,
     MapArea,
     Marker as MarkerModel,
+    PathMode,
     PathSegment,
     Point,
     Selection,
@@ -31,9 +31,10 @@
     buildCirclePoints,
     buildRectanglePoints,
     clamp,
+    distance,
     getPolygonPath,
     getSmoothPath,
-    rgba,
+    rgba
   } from '$lib/utils';
 
   let {
@@ -55,6 +56,7 @@
   let hoveredMarker = $state<MarkerModel | null>(null);
   let panState = $state<{ x: number; y: number; startViewportX: number; startViewportY: number } | null>(null);
   let selectionDragState = $state<{ kind: 'marker' | 'path' | 'area'; id: string; lastPoint: Point } | null>(null);
+  let brushDrawing = $state(false);
 
   $effect(() => {
     onSvgReady?.(svgElement);
@@ -64,9 +66,11 @@
     level.id;
     toolState.activeTool;
     toolState.areaShape;
+    toolState.pathMode;
     draftPath = [];
     draftArea = [];
     previewPoint = null;
+    brushDrawing = false;
   });
 
   function buildAreaPoints(start: Point, end: Point, shape: AreaShape): Point[] {
@@ -123,6 +127,14 @@
     hoveredMarker = null;
 
     if (toolState.activeTool === 'path') {
+      if (toolState.pathMode === 'brush') {
+        brushDrawing = true;
+        draftPath = [worldPoint];
+        previewPoint = null;
+        svgElement?.setPointerCapture(event.pointerId);
+        return;
+      }
+
       const nextDraftPath = [...draftPath, worldPoint];
 
       if (event.detail >= 2) {
@@ -179,6 +191,14 @@
     const worldPoint = toWorldPoint(event);
     previewPoint = worldPoint;
 
+    if (brushDrawing) {
+      const lastPoint = draftPath.at(-1);
+
+      if (!lastPoint || distance(lastPoint, worldPoint) >= 8) {
+        draftPath = [...draftPath, worldPoint];
+      }
+    }
+
     if (panState) {
       const nextX = panState.startViewportX - (event.clientX - panState.x) / level.viewport.zoom;
       const nextY = panState.startViewportY - (event.clientY - panState.y) / level.viewport.zoom;
@@ -197,6 +217,13 @@
   function handlePointerUp(event: PointerEvent): void {
     if (svgElement && svgElement.hasPointerCapture(event.pointerId)) {
       svgElement.releasePointerCapture(event.pointerId);
+    }
+
+    if (brushDrawing) {
+      addPath(draftPath);
+      draftPath = [];
+      previewPoint = null;
+      brushDrawing = false;
     }
 
     panState = null;
@@ -225,6 +252,7 @@
   function clearDraft(): void {
     draftPath = [];
     draftArea = [];
+    brushDrawing = false;
   }
 
   function selectMarker(event: PointerEvent, marker: MarkerModel): void {
@@ -411,6 +439,7 @@
       panState = null;
       hoveredMarker = null;
       selectionDragState = null;
+      brushDrawing = false;
     }}
     onwheel={handleWheel}
     role="img"
@@ -451,6 +480,16 @@
         }}
         onkeydown={(event) => handleEntityKeydown(event, (nextEvent) => selectArea(nextEvent, area))}
       />
+      {#if selection.kind === 'area' && selection.id === area.id}
+        <path
+          class="selection-outline"
+          d={getAreaPath(area)}
+          fill="none"
+          stroke="#fff5be"
+          stroke-width="6"
+          pointer-events="none"
+        />
+      {/if}
     {/each}
 
     {#if toolState.showGrid}
@@ -484,11 +523,21 @@
         }}
         onkeydown={(event) => handleEntityKeydown(event, (nextEvent) => selectPath(nextEvent, path))}
       />
+      {#if selection.kind === 'path' && selection.id === path.id}
+        <path
+          d={getSmoothPath(path.points)}
+          class="selection-path"
+          stroke="#fff5be"
+          stroke-width={path.thickness + 10}
+          pointer-events="none"
+        />
+      {/if}
     {/each}
 
     <PathEditor
       activeTool={toolState.activeTool}
       areaShape={toolState.areaShape}
+      pathMode={toolState.pathMode}
       {draftPath}
       {draftArea}
       {previewPoint}
@@ -528,7 +577,9 @@
       <strong>{toolState.activeTool === 'path' ? 'Path Tool' : 'Area Tool'}</strong>
       <span>
         {toolState.activeTool === 'path'
-          ? 'Click to add points. Double-click or press Enter to finish.'
+          ? toolState.pathMode === 'brush'
+            ? 'Hold the mouse and paint the path. Releasing the mouse commits it.'
+            : 'Click to add points. Double-click or press Enter to finish.'
           : toolState.areaShape === 'freeform'
             ? 'Click to outline the zone. Double-click or press Enter to finish.'
             : toolState.areaShape === 'rectangle'
@@ -598,6 +649,12 @@
     pointer-events: none;
   }
 
+  .selection-outline {
+    stroke-linejoin: round;
+    opacity: 0.95;
+    filter: drop-shadow(0 0 12px rgba(255, 245, 190, 0.48));
+  }
+
   .path-shadow {
     fill: none;
     stroke-linecap: round;
@@ -611,6 +668,14 @@
     stroke-linejoin: round;
     cursor: pointer;
     filter: url(#pathGlow);
+  }
+
+  .selection-path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.9;
+    filter: drop-shadow(0 0 10px rgba(255, 245, 190, 0.45));
   }
 
   .canvas-hud,

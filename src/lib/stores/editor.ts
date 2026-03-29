@@ -7,6 +7,7 @@ import type {
   MapArea,
   Marker,
   MarkerType,
+  PathMode,
   PathSegment,
   Point,
   Selection,
@@ -350,6 +351,7 @@ export const toolStore = writable<ToolState>({
   activeTool: 'select',
   activeMarkerType: 'pin',
   areaShape: 'freeform',
+  pathMode: 'points',
   swatchColor: '#d8493d',
   pathThickness: 28,
   showGrid: false
@@ -438,6 +440,10 @@ export function setActiveMarkerType(type: MarkerType): void {
 
 export function setAreaShape(shape: AreaShape): void {
   toolStore.update((current) => ({ ...current, areaShape: shape, activeTool: 'area' }));
+}
+
+export function setPathMode(mode: PathMode): void {
+  toolStore.update((current) => ({ ...current, pathMode: mode, activeTool: 'path' }));
 }
 
 export function setSwatchColor(color: string): void {

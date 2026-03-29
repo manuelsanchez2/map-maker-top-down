@@ -1,10 +1,11 @@
 <script lang="ts">
-  import type { AreaShape, Level, MarkerType, ToolState } from '$lib/types';
+  import type { AreaShape, Level, MarkerType, PathMode, ToolState } from '$lib/types';
   import {
     addLevel,
     setAreaShape,
     setActiveMarkerType,
     setActiveTool,
+    setPathMode,
     setPathThickness,
     setSwatchColor,
     toggleGrid
@@ -28,6 +29,11 @@
     { shape: 'freeform', label: 'Freeform' },
     { shape: 'rectangle', label: 'Rectangle' },
     { shape: 'circle', label: 'Circle' }
+  ];
+
+  const pathModes: Array<{ mode: PathMode; label: string }> = [
+    { mode: 'points', label: 'Points' },
+    { mode: 'brush', label: 'Brush' }
   ];
 
   let { toolState, levels, activeLevelId } = $props<{
@@ -63,6 +69,22 @@
       </button>
     </div>
   </section>
+
+  {#if toolState.activeTool === 'path'}
+    <section>
+      <div class="eyebrow">Path Mode</div>
+      <div class="marker-grid">
+        {#each pathModes as pathMode}
+          <button
+            class:selected={toolState.pathMode === pathMode.mode}
+            onclick={() => setPathMode(pathMode.mode)}
+          >
+            {pathMode.label}
+          </button>
+        {/each}
+      </div>
+    </section>
+  {/if}
 
   <section>
     <div class="eyebrow">Marker Library</div>

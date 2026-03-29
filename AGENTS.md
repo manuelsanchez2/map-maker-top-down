@@ -50,7 +50,7 @@ Store responsibilities:
 - `markerStore`
   Derived view of markers for the active level.
 - `toolStore`
-  Current tool, marker type, area shape mode, swatch color, path thickness, and grid toggle.
+  Current tool, marker type, area shape mode, path mode, swatch color, path thickness, and grid toggle.
 - `historyStore`
   Snapshot-based undo/redo stacks.
 
@@ -82,9 +82,11 @@ The current export payload is a snapshot containing:
 - Tabs switch between levels.
 - Map width and height can be changed per level from the inspector.
 - `Path` tool adds smoothed corridor points.
+- `Path` tool supports both point-by-point drawing and a brush mode that commits on mouse release.
 - `Area` tool can draw freeform regions, rectangles, or circles.
 - `Marker` tool places typed markers using the active color.
 - The scene tree in the inspector can select markers, paths, and areas.
+- Scene tree selection is reflected on the canvas with a visible selected outline for paths and areas.
 - Dragging a selected entity on the canvas moves it.
 - Arrow keys move the selected entity, and `Shift` with arrows moves it faster.
 - `Move` pans the canvas when dragging empty space.

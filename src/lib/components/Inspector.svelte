@@ -32,8 +32,8 @@
         onchange={(event) => updateLevelName((event.currentTarget as HTMLInputElement).value)}
       />
     </label>
-    <div class="inline-fields">
-      <label class="field">
+    <div class="">
+      <label style="margin-bottom: 1rem;" class="field">
         <span>Map Width</span>
         <input
           type="number"

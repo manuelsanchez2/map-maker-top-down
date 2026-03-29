@@ -1,17 +1,19 @@
 <script lang="ts">
   import { getSmoothPath } from '$lib/utils';
   import { buildCirclePoints, buildRectanglePoints, getPolygonPath } from '$lib/utils';
-  import type { AreaShape, Point, Tool } from '$lib/types';
+  import type { AreaShape, PathMode, Point, Tool } from '$lib/types';
 
   let {
     activeTool,
     areaShape,
+    pathMode,
     draftPath,
     draftArea,
     previewPoint
   } = $props<{
     activeTool: Tool;
     areaShape: AreaShape;
+    pathMode: PathMode;
     draftPath: Point[];
     draftArea: Point[];
     previewPoint: Point | null;
@@ -47,7 +49,7 @@
 
 {#if activeTool === 'path' && pathPreviewPoints.length}
   <g class="draft-layer">
-    <path class="draft-outline" d={getSmoothPath(pathPreviewPoints)} />
+    <path class:brush={pathMode === 'brush'} class="draft-outline" d={getSmoothPath(pathPreviewPoints)} />
     {#each draftPath as point}
       <circle cx={point.x} cy={point.y} r="7" class="draft-node" />
     {/each}
@@ -77,6 +79,11 @@
     stroke-width: 18;
     filter: drop-shadow(0 0 16px rgba(255, 228, 165, 0.2));
     stroke-dasharray: 18 10;
+  }
+
+  .draft-outline.brush {
+    stroke-dasharray: none;
+    stroke-width: 20;
   }
 
   .draft-area {

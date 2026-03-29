@@ -17,6 +17,7 @@ export type MarkerType =
   | 'danger';
 
 export type AreaShape = 'freeform' | 'rectangle' | 'circle';
+export type PathMode = 'points' | 'brush';
 
 export type Tool = 'select' | 'move' | 'path' | 'area' | 'marker' | 'delete';
 
@@ -75,6 +76,7 @@ export type ToolState = {
   activeTool: Tool;
   activeMarkerType: MarkerType;
   areaShape: AreaShape;
+  pathMode: PathMode;
   swatchColor: string;
   pathThickness: number;
   showGrid: boolean;
